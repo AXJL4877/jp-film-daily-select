@@ -1,0 +1,730 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>日本胶片日常 · 在线选片画廊</title>
+<style>
+  :root {
+    --bg: #0c0e12;
+    --surface: #141820;
+    --surface-2: #1c222d;
+    --border: #262e3c;
+    --text: #eef2f7;
+    --muted: #8f9db0;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --pick: #10b981;
+    --pick-bg: rgba(16, 185, 129, 0.16);
+    --danger: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; -webkit-font-smoothing: antialiased; }
+  button, input, textarea { font: inherit; color: inherit; }
+
+  header {
+    position: sticky; top: 0; z-index: 30;
+    background: rgba(12, 14, 18, 0.9);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+  }
+  .header-inner {
+    max-width: 1680px; margin: 0 auto; padding: 14px 20px 12px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .top-row {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .brand h1 { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: .2px; }
+  .brand .sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .search-input {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 999px;
+    padding: 7px 14px; font-size: 13px; width: 200px; outline: none; transition: border-color .15s;
+  }
+  .search-input:focus { border-color: var(--accent); }
+  .search-input::placeholder { color: #6c7a8e; }
+
+  .btn {
+    border: 1px solid var(--border); background: var(--surface); color: #d6e0ee;
+    padding: 6px 12px; border-radius: 999px; font-size: 13px; cursor: pointer;
+    transition: all .15s ease; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  }
+  .btn:hover { border-color: #3f4e66; background: var(--surface-2); }
+  .btn.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .btn.pick-btn { background: var(--pick); border-color: var(--pick); color: #052e1f; font-weight: 650; }
+  .btn.pick-btn:hover { filter: brightness(1.06); }
+  .btn.pick-btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+  .btn.ghost:hover { color: var(--text); background: var(--surface-2); }
+
+  .filter-bar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
+  }
+  .filter-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .divider { width: 1px; height: 18px; background: var(--border); }
+
+  main { max-width: 1680px; margin: 0 auto; padding: 18px 20px 96px; }
+  .summary-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    margin-bottom: 16px; font-size: 13px; color: var(--muted);
+  }
+  .summary-bar strong { color: var(--text); }
+
+  .cat-sec { margin-bottom: 38px; }
+  .cat-sec h2 {
+    font-size: 15px; font-weight: 600; margin: 0 0 14px; padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: baseline;
+  }
+  .cat-sec h2 span { font-size: 12px; color: var(--muted); font-weight: 400; }
+
+  .grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 14px; align-items: start;
+  }
+  .card {
+    position: relative; background: var(--surface); border: 1.5px solid var(--border);
+    border-radius: 10px; overflow: hidden; cursor: pointer;
+    transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+  }
+  .card:hover { transform: translateY(-2px); border-color: #4b5d7a; }
+  .card.selected { border-color: var(--pick); box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25); }
+  .card.landscape { grid-column: span 2; }
+  .img-wrap { position: relative; background: #090b0e; overflow: hidden; }
+  .card.portrait .img-wrap { aspect-ratio: 9 / 16; }
+  .card.landscape .img-wrap { aspect-ratio: 16 / 9; }
+  .card img { width: 100%; height: 100%; display: block; object-fit: cover; transition: transform .25s ease; }
+  .card:hover img { transform: scale(1.015); }
+
+  .check-fab {
+    position: absolute; top: 8px; right: 8px; z-index: 5;
+    width: 32px; height: 32px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.85);
+    background: rgba(12, 14, 18, 0.55);
+    backdrop-filter: blur(6px);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all .15s ease; padding: 0;
+  }
+  .check-fab:hover { transform: scale(1.08); background: rgba(12,14,18,0.8); }
+  .card.selected .check-fab {
+    background: var(--pick); border-color: var(--pick); color: #052e1f;
+  }
+  .check-fab svg { width: 17px; height: 17px; opacity: .35; transition: opacity .15s; }
+  .card.selected .check-fab svg { opacity: 1; }
+
+  .id-pill {
+    position: absolute; top: 8px; left: 8px; z-index: 4;
+    background: rgba(12, 14, 18, 0.72); backdrop-filter: blur(6px);
+    color: #e6eef8; font-size: 11px; font-weight: 650; letter-spacing: .3px;
+    padding: 3px 8px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.12);
+  }
+  .card.selected .id-pill { background: var(--pick); color: #052e1f; border-color: var(--pick); }
+
+  .note-dot {
+    position: absolute; bottom: 8px; right: 8px; z-index: 4;
+    background: rgba(245, 158, 11, 0.92); color: #1f1300;
+    font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 5px;
+  }
+
+  .meta {
+    padding: 8px 10px; font-size: 12px; color: #c4d0e0;
+    display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  }
+  .meta-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .badges { display: flex; gap: 4px; flex-shrink: 0; }
+  .badge { font-size: 10px; padding: 2px 6px; border-radius: 4px; background: #202a38; color: #90b8e8; }
+  .badge.land { background: #36291c; color: #f6b971; }
+  .badge.b1 { background: #2a2438; color: #c4a7f5; }
+
+  .empty-state {
+    text-align: center; padding: 80px 20px; color: var(--muted); font-size: 14px;
+  }
+
+  /* Lightbox */
+  .lightbox {
+    position: fixed; inset: 0; z-index: 90;
+    background: rgba(5, 7, 10, 0.95);
+    display: none; flex-direction: column;
+  }
+  .lightbox.open { display: flex; }
+  .lb-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 18px; border-bottom: 1px solid #1d2430; background: rgba(12,14,18,0.85);
+  }
+  .lb-info { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; }
+  .lb-code { background: #222c3c; color: #fff; font-weight: 650; padding: 3px 9px; border-radius: 6px; }
+  .lb-sub { color: var(--muted); font-size: 12px; }
+  .lb-stage {
+    flex: 1; position: relative; display: flex; align-items: center; justify-content: center;
+    padding: 14px 56px; overflow: hidden; user-select: none;
+  }
+  .lb-stage img {
+    max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+  }
+  .lb-nav {
+    position: absolute; top: 50%; transform: translateY(-50%);
+    width: 42px; height: 42px; border-radius: 50%;
+    background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.18);
+    color: #fff; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: background .15s;
+  }
+  .lb-nav:hover { background: rgba(255,255,255,0.22); }
+  .lb-prev { left: 12px; }
+  .lb-next { right: 12px; }
+
+  .lb-bottom {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px;
+    padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
+    border-top: 1px solid #1d2430; background: rgba(12,14,18,0.92);
+  }
+  .lb-note {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 999px;
+    padding: 7px 14px; font-size: 13px; width: min(360px, 68vw); outline: none;
+  }
+  .lb-note:focus { border-color: var(--accent); }
+
+  /* Modal */
+  .modal-mask {
+    position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.75);
+    display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-mask.open { display: flex; }
+  .modal {
+    width: min(720px, 96vw); max-height: 86vh; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 14px;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .modal-head {
+    padding: 16px 20px; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .modal-head h3 { margin: 0; font-size: 16px; }
+  .modal-body { padding: 16px 20px; overflow: auto; flex: 1; display: flex; flex-direction: column; gap: 12px; }
+  .export-box {
+    width: 100%; min-height: 280px; background: #0c0e12; border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12.5px; line-height: 1.6; color: #dbe6f5; resize: vertical;
+  }
+  .modal-foot {
+    padding: 12px 20px; border-top: 1px solid var(--border);
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+  }
+
+  /* Floating bottom bar on mobile / desktop when selected > 0 */
+  .dock {
+    position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 40;
+    background: rgba(20, 24, 32, 0.94); backdrop-filter: blur(14px);
+    border: 1px solid #324056; border-radius: 999px;
+    padding: 8px 10px 8px 16px; display: none; align-items: center; gap: 10px;
+    box-shadow: 0 14px 40px rgba(0,0,0,0.55);
+  }
+  .dock.show { display: flex; }
+  .dock-count { font-size: 13px; color: #d8e3f2; white-space: nowrap; }
+  .dock-count b { color: var(--pick); font-size: 15px; }
+
+  .toast {
+    position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-10px);
+    z-index: 120; background: #10b981; color: #052e1f; font-weight: 650; font-size: 13px;
+    padding: 9px 18px; border-radius: 999px; opacity: 0; pointer-events: none;
+    transition: opacity .2s, transform .2s; box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 780px) {
+    .grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .card.landscape { grid-column: span 2; }
+    .divider { display: none; }
+    .search-input { width: 100%; }
+    .lb-stage { padding: 10px 10px; }
+    .lb-nav { width: 34px; height: 34px; font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <div class="top-row">
+      <div class="brand">
+        <h1>日本胶片日常 · 选片画廊</h1>
+        <div class="sub" id="subtitle">加载中… · 点击右上角圆圈勾选心仪画面，点击图片可看高清大图，选完一键复制清单发回即可</div>
+      </div>
+      <div class="actions">
+        <input type="search" id="search" class="search-input" placeholder="搜索编号或场景（如 042 / 电车）" />
+        <button class="btn" id="btn-only-picked">仅看已选 (<span id="picked-num-1">0</span>)</button>
+        <button class="btn pick-btn" id="btn-export" disabled>复制已选清单 (<span id="picked-num-2">0</span>)</button>
+        <button class="btn ghost" id="btn-import" title="粘贴编号恢复选中">导入编号</button>
+      </div>
+    </div>
+
+    <div class="filter-bar">
+      <div class="filter-group" id="cat-filters">
+        <button class="btn active" data-cat="all">全部分类</button>
+        <button class="btn" data-cat="01_女高中生生活">01 女高中生</button>
+        <button class="btn" data-cat="02_27-28岁女生生活">02 27–28岁女生</button>
+        <button class="btn" data-cat="03_男生生活">03 男生生活</button>
+      </div>
+      <div class="divider"></div>
+      <div class="filter-group" id="batch-filters">
+        <button class="btn active" data-batch="all">全部批次</button>
+        <button class="btn" data-batch="b2">最新 200 张</button>
+        <button class="btn" data-batch="b1">首轮 64 张</button>
+      </div>
+      <div class="divider"></div>
+      <div class="filter-group" id="orient-filters">
+        <button class="btn active" data-orient="all">全部比例</button>
+        <button class="btn" data-orient="portrait">9:16 竖屏</button>
+        <button class="btn" data-orient="landscape">16:9 横屏</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="summary-bar">
+    <div id="view-stat">正在加载图片数据…</div>
+    <div>快捷键（大图模式）：<strong>← / →</strong> 切换 · <strong>空格</strong> 勾选/取消 · <strong>Esc</strong> 关闭</div>
+  </div>
+  <div id="gallery"></div>
+</main>
+
+<div class="dock" id="dock">
+  <span class="dock-count">已选 <b id="picked-num-3">0</b> 张</span>
+  <button class="btn pick-btn" id="dock-copy">查看 / 复制清单</button>
+  <button class="btn" id="dock-filter">仅看已选</button>
+  <button class="btn ghost" id="dock-clear">清空</button>
+</div>
+
+<div class="lightbox" id="lightbox" aria-hidden="true">
+  <div class="lb-top">
+    <div class="lb-info">
+      <span class="lb-code" id="lb-code">#001</span>
+      <span id="lb-name"></span>
+      <span class="lb-sub" id="lb-meta"></span>
+    </div>
+    <button class="btn" id="lb-close">关闭 (Esc)</button>
+  </div>
+  <div class="lb-stage" id="lb-stage">
+    <button class="lb-nav lb-prev" id="lb-prev" aria-label="上一张">‹</button>
+    <img id="lb-img" src="" alt="" />
+    <button class="lb-nav lb-next" id="lb-next" aria-label="下一张">›</button>
+  </div>
+  <div class="lb-bottom">
+    <button class="btn" id="lb-toggle-pick">选中此图 (Space)</button>
+    <input type="text" class="lb-note" id="lb-note" placeholder="可选备注（如：封面候选 / 很自然），自动写入清单…" />
+    <span class="lb-sub" id="lb-pos"></span>
+  </div>
+</div>
+
+<div class="modal-mask" id="modal-export">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="modal-title">已选图片清单</h3>
+      <button class="btn" id="modal-close">关闭</button>
+    </div>
+    <div class="modal-body">
+      <div style="font-size:13px;color:var(--muted);">复制下方清单发回微信/飞书，我们将直接为您打包对应编号的 2K 无损原图 PNG：</div>
+      <textarea class="export-box" id="export-text" readonly></textarea>
+    </div>
+    <div class="modal-foot">
+      <div style="display:flex;gap:8px;">
+        <button class="btn pick-btn" id="btn-do-copy">一键复制清单</button>
+        <button class="btn" id="btn-download-txt">下载 .txt 文件</button>
+      </div>
+      <button class="btn ghost" id="btn-clear-all" style="color:#f87171;">清空全部已选</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="modal-import">
+  <div class="modal" style="width:min(520px,94vw);">
+    <div class="modal-head">
+      <h3>按编号导入选中状态</h3>
+      <button class="btn" id="import-close">关闭</button>
+    </div>
+    <div class="modal-body">
+      <div style="font-size:13px;color:var(--muted);">粘贴含编号的清单（如 <code>#001 #015 #102</code> 或完整导出文本），自动勾选对应图片：</div>
+      <textarea class="export-box" id="import-text" style="min-height:150px;" placeholder="粘贴清单或编号…"></textarea>
+    </div>
+    <div class="modal-foot">
+      <button class="btn pick-btn" id="btn-do-import">解析并勾选</button>
+      <button class="btn ghost" id="import-cancel">取消</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">已复制到剪贴板</div>
+
+<script>
+const STORAGE_PICK = "jp_film_daily_picks_v1";
+const STORAGE_NOTE = "jp_film_daily_notes_v1";
+
+const CAT_ORDER = [
+  { key: "01_女高中生生活", label: "01 女高中生生活日常" },
+  { key: "02_27-28岁女生生活", label: "02 27–28岁女生生活日常" },
+  { key: "03_男生生活", label: "03 男生生活日常" },
+];
+
+let ALL = [];
+let FILTERED = [];
+let picks = new Set(JSON.parse(localStorage.getItem(STORAGE_PICK) || "[]"));
+let notes = JSON.parse(localStorage.getItem(STORAGE_NOTE) || "{}");
+let state = { cat: "all", batch: "all", orient: "all", onlyPicked: false, q: "" };
+let lbIndex = -1;
+
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+function saveStorage() {
+  localStorage.setItem(STORAGE_PICK, JSON.stringify([...picks]));
+  localStorage.setItem(STORAGE_NOTE, JSON.stringify(notes));
+}
+
+function showToast(msg) {
+  const el = $("#toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove("show"), 2000);
+}
+
+function updatePickCounters() {
+  const n = picks.size;
+  $("#picked-num-1").textContent = n;
+  $("#picked-num-2").textContent = n;
+  $("#picked-num-3").textContent = n;
+  $("#btn-export").disabled = n === 0;
+  $("#dock").classList.toggle("show", n > 0);
+  $("#btn-only-picked").classList.toggle("active", state.onlyPicked);
+  $("#dock-filter").classList.toggle("active", state.onlyPicked);
+}
+
+function togglePick(id, e) {
+  if (e) e.stopPropagation();
+  if (picks.has(id)) picks.delete(id);
+  else picks.add(id);
+  saveStorage();
+  updatePickCounters();
+
+  if (state.onlyPicked) {
+    render();
+  } else {
+    const card = document.querySelector(`.card[data-id="${id}"]`);
+    if (card) card.classList.toggle("selected", picks.has(id));
+  }
+  if (lbIndex >= 0 && FILTERED[lbIndex] && FILTERED[lbIndex].id === id) {
+    updateLightboxPickUI();
+  }
+}
+
+function applyFilters() {
+  const q = state.q.trim().toLowerCase();
+  FILTERED = ALL.filter((it) => {
+    if (state.cat !== "all" && it.cat !== state.cat) return false;
+    if (state.batch !== "all" && it.batch !== state.batch) return false;
+    if (state.orient !== "all" && it.orient !== state.orient) return false;
+    if (state.onlyPicked && !picks.has(it.id)) return false;
+    if (q) {
+      const hay = `#${it.id} ${it.scene} ${it.cat_label} ${it.batch_label} ${notes[it.id] || ""}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+
+function render() {
+  applyFilters();
+  const root = $("#gallery");
+  const vp = FILTERED.filter((x) => x.orient === "portrait").length;
+  const lp = FILTERED.length - vp;
+  $("#view-stat").innerHTML = `当前显示 <strong>${FILTERED.length}</strong> 张（竖屏 ${vp} · 横屏 ${lp}），已选 <strong>${picks.size}</strong> 张`;
+
+  if (!FILTERED.length) {
+    root.innerHTML = `<div class="empty-state">${state.onlyPicked ? "当前尚未选中任何图片，请先点击图片右上角圆圈进行勾选。" : "没有符合筛选条件的图片。"}</div>`;
+    return;
+  }
+
+  const parts = [];
+  for (const cat of CAT_ORDER) {
+    const list = FILTERED.filter((x) => x.cat === cat.key);
+    if (!list.length) continue;
+    const cvp = list.filter((x) => x.orient === "portrait").length;
+    const clp = list.length - cvp;
+    parts.push(`<section class="cat-sec"><h2>${escapeHtml(cat.label)} <span>${list.length} 张（竖屏 ${cvp} · 横屏 ${clp}）</span></h2><div class="grid">`);
+    for (const it of list) {
+      const sel = picks.has(it.id) ? " selected" : "";
+      const orientCls = it.orient === "landscape" ? "landscape" : "portrait";
+      const tag = it.orient === "landscape" ? `<span class="badge land">16:9</span>` : `<span class="badge">9:16</span>`;
+      const bTag = it.batch === "b1" ? `<span class="badge b1">首轮</span>` : "";
+      const noteBadge = notes[it.id] ? `<span class="note-dot">有备注</span>` : "";
+      parts.push(`
+        <div class="card ${orientCls}${sel}" data-id="${it.id}">
+          <div class="img-wrap">
+            <span class="id-pill">#${it.id}</span>
+            <button class="check-fab" data-pick="${it.id}" title="勾选/取消选中" aria-label="勾选 #${it.id}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </button>
+            ${noteBadge}
+            <img src="${it.thumb}" loading="lazy" decoding="async" alt="#${it.id} ${escapeHtml(it.scene)}" />
+          </div>
+          <div class="meta">
+            <span class="meta-title" title="${escapeHtml(it.scene)}">${escapeHtml(it.scene)}</span>
+            <span class="badges">${bTag}${tag}</span>
+          </div>
+        </div>
+      `);
+    }
+    parts.push(`</div></section>`);
+  }
+  root.innerHTML = parts.join("");
+}
+
+function openLightboxById(id) {
+  const idx = FILTERED.findIndex((x) => x.id === id);
+  if (idx < 0) return;
+  lbIndex = idx;
+  showLightboxItem();
+  $("#lightbox").classList.add("open");
+  $("#lightbox").setAttribute("aria-hidden", "false");
+  document.body.style.overflow = "hidden";
+}
+
+function closeLightbox() {
+  $("#lightbox").classList.remove("open");
+  $("#lightbox").setAttribute("aria-hidden", "true");
+  document.body.style.overflow = "";
+  lbIndex = -1;
+}
+
+function updateLightboxPickUI() {
+  const it = FILTERED[lbIndex];
+  if (!it) return;
+  const picked = picks.has(it.id);
+  const btn = $("#lb-toggle-pick");
+  btn.textContent = picked ? "✓ 已选中（点此取消）" : "＋ 选中此图 (Space)";
+  btn.classList.toggle("pick-btn", picked);
+}
+
+function showLightboxItem() {
+  const it = FILTERED[lbIndex];
+  if (!it) return;
+  $("#lb-code").textContent = `#${it.id}`;
+  $("#lb-name").textContent = it.scene;
+  $("#lb-meta").textContent = `${it.cat_label} · ${it.batch_label} · ${it.orient === "landscape" ? "16:9 横" : "9:16 竖"} (${it.w}×${it.h})`;
+  $("#lb-img").src = it.full;
+  $("#lb-note").value = notes[it.id] || "";
+  $("#lb-pos").textContent = `${lbIndex + 1} / ${FILTERED.length}`;
+  updateLightboxPickUI();
+  // Preload neighbors
+  [lbIndex - 1, lbIndex + 1].forEach((n) => {
+    if (FILTERED[n]) { const im = new Image(); im.src = FILTERED[n].full; }
+  });
+}
+
+function stepLightbox(delta) {
+  if (lbIndex < 0 || !FILTERED.length) return;
+  lbIndex = (lbIndex + delta + FILTERED.length) % FILTERED.length;
+  showLightboxItem();
+}
+
+function buildExportText() {
+  const selected = ALL.filter((x) => picks.has(x.id));
+  const lines = [
+    `【日本胶片日常 · 选片清单】`,
+    `共选中：${selected.length} 张`,
+    `编号速览：${selected.map((x) => "#" + x.id).join(" ")}`,
+    ``,
+  ];
+  for (const cat of CAT_ORDER) {
+    const list = selected.filter((x) => x.cat === cat.key);
+    if (!list.length) continue;
+    lines.push(`=== ${cat.label}（${list.length} 张）===`);
+    for (const it of list) {
+      const orient = it.orient === "landscape" ? "16:9横" : "9:16竖";
+      const note = notes[it.id] ? `  [备注: ${notes[it.id]}]` : "";
+      lines.push(`#${it.id} | ${orient} | ${it.orig_rel}${note}`);
+    }
+    lines.push(``);
+  }
+  return lines.join("\n").trim();
+}
+
+function openExportModal() {
+  if (!picks.size) { showToast("请先勾选至少 1 张图片"); return; }
+  $("#modal-title").textContent = `已选图片清单（共 ${picks.size} 张）`;
+  $("#export-text").value = buildExportText();
+  $("#modal-export").classList.add("open");
+}
+
+async function copyExport() {
+  const txt = buildExportText();
+  try {
+    await navigator.clipboard.writeText(txt);
+    showToast(`已复制 ${picks.size} 张选片清单`);
+  } catch {
+    const ta = $("#export-text");
+    ta.select();
+    document.execCommand("copy");
+    showToast(`已复制 ${picks.size} 张选片清单`);
+  }
+}
+
+// Event delegation on gallery
+$("#gallery").addEventListener("click", (e) => {
+  const pickBtn = e.target.closest("[data-pick]");
+  if (pickBtn) {
+    togglePick(pickBtn.dataset.pick, e);
+    return;
+  }
+  const card = e.target.closest(".card");
+  if (card) openLightboxById(card.dataset.id);
+});
+
+// Filter buttons
+$("#cat-filters").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-cat]"); if (!b) return;
+  $$("#cat-filters .btn").forEach((x) => x.classList.remove("active"));
+  b.classList.add("active");
+  state.cat = b.dataset.cat;
+  render();
+});
+$("#batch-filters").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-batch]"); if (!b) return;
+  $$("#batch-filters .btn").forEach((x) => x.classList.remove("active"));
+  b.classList.add("active");
+  state.batch = b.dataset.batch;
+  render();
+});
+$("#orient-filters").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-orient]"); if (!b) return;
+  $$("#orient-filters .btn").forEach((x) => x.classList.remove("active"));
+  b.classList.add("active");
+  state.orient = b.dataset.orient;
+  render();
+});
+$("#search").addEventListener("input", (e) => {
+  state.q = e.target.value;
+  render();
+});
+
+function toggleOnlyPicked() {
+  state.onlyPicked = !state.onlyPicked;
+  updatePickCounters();
+  render();
+}
+$("#btn-only-picked").addEventListener("click", toggleOnlyPicked);
+$("#dock-filter").addEventListener("click", toggleOnlyPicked);
+$("#btn-export").addEventListener("click", openExportModal);
+$("#dock-copy").addEventListener("click", openExportModal);
+
+function clearAllPicks() {
+  if (!picks.size) return;
+  if (!confirm(`确定清空已选的 ${picks.size} 张图片吗？`)) return;
+  picks.clear();
+  state.onlyPicked = false;
+  saveStorage();
+  updatePickCounters();
+  $("#modal-export").classList.remove("open");
+  render();
+  showToast("已清空选择");
+}
+$("#dock-clear").addEventListener("click", clearAllPicks);
+$("#btn-clear-all").addEventListener("click", clearAllPicks);
+
+// Lightbox controls
+$("#lb-close").addEventListener("click", closeLightbox);
+$("#lb-prev").addEventListener("click", () => stepLightbox(-1));
+$("#lb-next").addEventListener("click", () => stepLightbox(1));
+$("#lb-toggle-pick").addEventListener("click", () => {
+  if (lbIndex >= 0 && FILTERED[lbIndex]) togglePick(FILTERED[lbIndex].id);
+});
+$("#lb-note").addEventListener("input", (e) => {
+  if (lbIndex < 0 || !FILTERED[lbIndex]) return;
+  const id = FILTERED[lbIndex].id;
+  const val = e.target.value.trim();
+  if (val) { notes[id] = val; picks.add(id); }
+  else delete notes[id];
+  saveStorage();
+  updatePickCounters();
+  updateLightboxPickUI();
+  render();
+});
+$("#lb-stage").addEventListener("click", (e) => {
+  if (e.target === $("#lb-stage")) closeLightbox();
+});
+
+// Touch swipe for lightbox
+let touchX = 0;
+$("#lb-stage").addEventListener("touchstart", (e) => { touchX = e.changedTouches[0].clientX; }, { passive: true });
+$("#lb-stage").addEventListener("touchend", (e) => {
+  const dx = e.changedTouches[0].clientX - touchX;
+  if (Math.abs(dx) > 45) stepLightbox(dx < 0 ? 1 : -1);
+}, { passive: true });
+
+// Keyboard shortcuts
+document.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+  if ($("#lightbox").classList.contains("open")) {
+    if (e.key === "Escape") closeLightbox();
+    else if (e.key === "ArrowLeft") stepLightbox(-1);
+    else if (e.key === "ArrowRight") stepLightbox(1);
+    else if (e.key === " ") { e.preventDefault(); if (FILTERED[lbIndex]) togglePick(FILTERED[lbIndex].id); }
+  } else if (e.key === "Escape") {
+    $("#modal-export").classList.remove("open");
+    $("#modal-import").classList.remove("open");
+  }
+});
+
+// Export / Import modals
+$("#modal-close").addEventListener("click", () => $("#modal-export").classList.remove("open"));
+$("#modal-export").addEventListener("click", (e) => { if (e.target === $("#modal-export")) $("#modal-export").classList.remove("open"); });
+$("#btn-do-copy").addEventListener("click", copyExport);
+$("#btn-download-txt").addEventListener("click", () => {
+  const blob = new Blob([buildExportText()], { type: "text/plain;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `日本胶片日常_已选${picks.size}张.txt`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+$("#btn-import").addEventListener("click", () => { $("#import-text").value = ""; $("#modal-import").classList.add("open"); });
+$("#import-close").addEventListener("click", () => $("#modal-import").classList.remove("open"));
+$("#import-cancel").addEventListener("click", () => $("#modal-import").classList.remove("open"));
+$("#btn-do-import").addEventListener("click", () => {
+  const raw = $("#import-text").value;
+  const matches = raw.match(/\b\d{3}\b/g) || [];
+  const valid = new Set(ALL.map((x) => x.id));
+  let added = 0;
+  for (const m of matches) {
+    if (valid.has(m)) { picks.add(m); added++; }
+  }
+  saveStorage();
+  updatePickCounters();
+  render();
+  $("#modal-import").classList.remove("open");
+  showToast(added ? `已导入勾选 ${added} 个编号` : "未识别到有效 3 位编号（如 001）");
+});
+
+// Init
+fetch("data.json")
+  .then((r) => r.json())
+  .then((items) => {
+    ALL = items;
+    const b2 = items.filter((x) => x.batch === "b2").length;
+    const b1 = items.filter((x) => x.batch === "b1").length;
+    const vp = items.filter((x) => x.orient === "portrait").length;
+    const lp = items.length - vp;
+    $("#subtitle").textContent = `共 ${items.length} 张（最新 ${b2} 张 + 首轮 ${b1} 张 · 竖屏 ${vp} / 横屏 ${lp}）· 点右上角圆圈选图，选完一键复制清单`;
+    updatePickCounters();
+    render();
+  });
+</script>
+</body>
+</html>
